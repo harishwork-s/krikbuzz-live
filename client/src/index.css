@@ -1,0 +1,191 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #f4f7f6;
+    color: #0f172a;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color-scheme: light;
+  }
+
+  #root {
+    min-height: 100svh;
+    width: 100%;
+    background:
+      radial-gradient(ellipse 75% 40% at 50% -10%, rgba(16, 185, 129, 0.1), transparent 65%),
+      radial-gradient(ellipse 50% 35% at 95% 10%, rgba(14, 165, 233, 0.06), transparent 60%),
+      #f4f7f6;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Crisp light scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.32);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(71, 85, 105, 0.5);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Broadcast micro-animations */
+@keyframes kb-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kb-pop {
+  0% {
+    transform: scale(0.86);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes kb-live-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@keyframes kb-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-kb-in {
+  animation: kb-slide-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-kb-pop {
+  animation: kb-pop 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-kb-ring {
+  animation: kb-live-ring 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+.kb-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(226, 232, 240, 0.55) 25%,
+    rgba(241, 245, 249, 0.95) 50%,
+    rgba(226, 232, 240, 0.55) 75%
+  );
+  background-size: 200% 100%;
+  animation: kb-shimmer 1.6s linear infinite;
+}
+
+/* Simple logo welcome loader */
+@keyframes kb-welcome-logo {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes kb-welcome-overlay {
+  0%,
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.animate-kb-welcome-logo {
+  animation: kb-welcome-logo 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-kb-welcome-overlay {
+  animation: kb-welcome-overlay 1.6s ease-out forwards;
+}
+
+/* Elevated light broadcast card */
+.kb-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 8px 24px -12px rgba(15, 23, 42, 0.08);
+}
+
+.kb-card-hover {
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.kb-card-hover:hover {
+  border-color: #cbd5e1;
+  box-shadow:
+    0 2px 4px rgba(15, 23, 42, 0.05),
+    0 12px 28px -12px rgba(15, 23, 42, 0.12);
+}
