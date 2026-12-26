@@ -1,7 +1,19 @@
 import { pool } from './db.js';
 import { generateBallCommentary, generateInningsSummary } from './groq.js';
 
-const BATTERS = ['R. Sharma', 'V. Kohli', 'S. Iyer', 'H. Pandya', 'R. Jadeja'];
+const BATTERS = [
+    'R. Sharma',
+    'S. Gill',
+    'V. Kohli',
+    'S. Iyer',
+    'KL Rahul',
+    'H. Pandya',
+    'R. Jadeja',
+    'A. Patel',
+    'J. Bumrah',
+    'M. Shami',
+    'M. Siraj',
+];
 const BOWLERS = ['M. Starc', 'P. Cummins', 'J. Hazlewood', 'A. Zampa'];
 
 const BUCKET_ORDER = ['0-5', '6-10', '11+'];
@@ -153,18 +165,29 @@ export async function simulateOneBall(matchId, broadcast) {
         }
     }
 
-    // Loop innings every 20 overs so demo stays alive forever
-    if (overNum >= 20) {
-        await scoreCompletedOver(matchId, innings, 19);
+    let currentStats = await computeMatchStats(matchId, innings);
+
+    // End innings at 20 overs, 10 wickets, or 120 legal balls
+    if (overNum >= 20 || currentStats.wickets >= 10 || currentStats.legalBalls >= 120) {
+        if (prev && prev.innings === innings) {
+            await scoreCompletedOver(matchId, innings, prev.over_num);
+        }
 
         const summaryStats = await computeMatchStats(matchId, innings);
         const summary = await generateInningsSummary(summaryStats);
         broadcast(matchId, { type: 'innings_summary', innings, summary });
 
-        innings = innings === 1 ? 2 : 1;
+        if (innings === 1) {
+            innings = 2;
+        } else {
+            await pool.query('DELETE FROM balls WHERE match_id = $1', [matchId]);
+            innings = 1;
+        }
+
         overNum = 0;
         legalInCurrentOver = 0;
         await pool.query('UPDATE matches SET current_innings = $1 WHERE id = $2', [innings, matchId]);
+        currentStats = await computeMatchStats(matchId, innings);
     }
 
     const r = Math.random();
@@ -174,7 +197,7 @@ export async function simulateOneBall(matchId, broadcast) {
     const runsExtras = isWide ? 1 : 0;
     const isWicket = isLegal && runsBatter === 0 && Math.random() < 0.1;
     const ballInOver = isLegal ? legalInCurrentOver + 1 : legalInCurrentOver;
-    const batter = BATTERS[seq % BATTERS.length];
+    const batter = BATTERS[Math.min(currentStats.wickets, BATTERS.length - 1)];
     const bowler = BOWLERS[overNum % BOWLERS.length];
 
     const { rows: inserted } = await pool.query(

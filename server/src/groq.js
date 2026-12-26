@@ -95,6 +95,45 @@ export async function moderateChatText(text) {
     }
 }
 
+function buildDeterministicAnswer(q, stats) {
+    if (q.includes('wicket') || q.includes('bowler')) {
+        if (stats.topBowler && stats.topBowler.wickets > 0) {
+            return `Leading wicket-taker is ${stats.topBowler.bowler} with ${stats.topBowler.wickets} wicket(s) for ${stats.topBowler.runsConceded} run(s) conceded.`;
+        }
+        return `No wickets have fallen yet in the current innings (${stats.runs}/${stats.wickets} in ${stats.overs} overs).`;
+    }
+
+    if (
+        q.includes('top scorer') ||
+        q.includes('most runs') ||
+        q.includes('batter') ||
+        q.includes('batsman')
+    ) {
+        if (stats.topScorer) {
+            return `Top scorer is ${stats.topScorer.batter} with ${stats.topScorer.runs} run(s) off ${stats.topScorer.balls} ball(s).`;
+        }
+        return `No batting data has been recorded yet.`;
+    }
+
+    if (q.includes('run rate') || q.includes('crr')) {
+        return `The current run rate (CRR) is ${stats.runRate} with the score at ${stats.runs}/${stats.wickets} in ${stats.overs} overs.`;
+    }
+
+    if (q.includes('extra') || q.includes('wide')) {
+        const wides = stats.extrasBreakdown?.wides ?? 0;
+        return `Total extras are ${stats.extrasTotal ?? 0} (wides: ${wides}).`;
+    }
+
+    const topBat = stats.topScorer
+        ? `${stats.topScorer.batter} (${stats.topScorer.runs} off ${stats.topScorer.balls})`
+        : 'no batter data yet';
+    const topBowl =
+        stats.topBowler && stats.topBowler.wickets > 0
+            ? `${stats.topBowler.bowler} (${stats.topBowler.wickets}/${stats.topBowler.runsConceded})`
+            : 'no wickets yet';
+    return `Current score is ${stats.runs}/${stats.wickets} in ${stats.overs} overs (CRR ${stats.runRate}). Top scorer: ${topBat}. Top bowler: ${topBowl}.`;
+}
+
 export async function askMatchGrounded(question, stats) {
     const q = String(question || '').toLowerCase();
     const unrecordedKeywords = [
@@ -148,10 +187,7 @@ export async function askMatchGrounded(question, stats) {
     const answer = await callGroq(prompt, 180, 0);
     if (answer) return answer;
 
-    const topBat = stats.topScorer
-        ? `${stats.topScorer.batter} (${stats.topScorer.runs} runs)`
-        : 'no batter data yet';
-    return `Current score is ${stats.runs}/${stats.wickets} in ${stats.overs} overs (CRR ${stats.runRate}). Top scorer: ${topBat}.`;
+    return buildDeterministicAnswer(q, stats);
 }
 
 export async function generateInningsSummary(stats) {
