@@ -1,0 +1,18 @@
+﻿
+> krikbuzz-server@1.0.0 test
+> node --test tests/contract.test.mjs
+
+✔ GET /api/health returns ok (31.2566ms)
+✔ Auth login + admin role enforcement on /simulate (1061.3486ms)
+✔ Matches + balls replay + /ask grounded response & refusal (2721.0607ms)
+✔ Predictions locking (409 on current/past over) + leaderboard (1210.5353ms)
+✔ Chat history + AI moderation (422) + rate limit (429) (1116.3564ms)
+✔ WebSocket /ws replays balls since seq with increasing order (733.6929ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6966.7634

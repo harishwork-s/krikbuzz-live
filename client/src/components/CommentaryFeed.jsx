@@ -6,9 +6,9 @@ export default function CommentaryFeed({ balls, loading }) {
   const overGroups = useMemo(() => groupBallsByOver(balls), [balls]);
 
   return (
-    <section className="kb-card rounded-3xl flex flex-col h-[520px] lg:h-[580px] overflow-hidden">
+    <section className="kb-card rounded-3xl flex flex-col h-[480px] sm:h-[520px] lg:h-[580px] overflow-hidden">
       {/* Sticky Panel Header */}
-      <div className="shrink-0 px-5 py-3.5 border-b border-slate-200/80 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+      <div className="shrink-0 px-4 sm:px-5 py-3 sm:py-3.5 border-b border-slate-200/80 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <span className="h-7 w-7 rounded-lg bg-emerald-100 border border-emerald-200 text-emerald-700 flex items-center justify-center">
             <IconRadio className="w-3.5 h-3.5" />
@@ -34,7 +34,7 @@ export default function CommentaryFeed({ balls, loading }) {
       </div>
 
       {/* Scrollable Feed Body */}
-      <div className="flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-4">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden px-3.5 sm:px-5 py-3.5 sm:py-4 space-y-4">
         {loading ? (
           <div className="space-y-3">
             {[1, 2, 3, 4].map((n) => (
@@ -103,7 +103,7 @@ export default function CommentaryFeed({ balls, loading }) {
                   return (
                     <article
                       key={b.seq}
-                      className={`animate-kb-in rounded-2xl border p-3.5 flex gap-3 items-start transition-colors hover:border-slate-300 ${badge.rowTint}`}
+                      className={`animate-kb-in rounded-2xl border p-3 sm:p-3.5 flex gap-2.5 sm:gap-3 items-start transition-colors hover:border-slate-300 min-w-0 ${badge.rowTint}`}
                     >
                       <div className="shrink-0 flex flex-col items-center w-11 pt-0.5">
                         <span className="text-[11px] font-bold text-slate-500 tabular-nums">

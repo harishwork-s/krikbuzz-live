@@ -133,6 +133,16 @@ app.get('/api/matches/:id/balls', async (req, res) => {
 });
 
 // Predictions
+app.get('/api/matches/:id/predictions', requireAuth, async (req, res) => {
+    const { rows } = await pool.query(
+        `SELECT * FROM predictions
+         WHERE match_id = $1 AND user_id = $2
+         ORDER BY innings ASC, over_num ASC`,
+        [req.params.id, req.user.id]
+    );
+    res.json({ predictions: rows });
+});
+
 app.post('/api/matches/:id/predictions', requireAuth, async (req, res) => {
     const { innings, over, bucket } = req.body || {};
     if (!['0-5', '6-10', '11+'].includes(bucket)) {
@@ -157,7 +167,7 @@ app.post('/api/matches/:id/predictions', requireAuth, async (req, res) => {
         targetInnings < activeInnings ||
         (targetInnings === activeInnings && targetOver <= currentOver)
     ) {
-        return res.status(409).json({ error: 'Over already started or locked' });
+        return res.status(409).json({ error: 'Over already started or locked', existingPrediction: null });
     }
 
     try {
@@ -170,7 +180,16 @@ app.post('/api/matches/:id/predictions', requireAuth, async (req, res) => {
         res.status(201).json({ prediction: rows[0] });
     } catch (err) {
         if (err.code === '23505') {
-            return res.status(409).json({ error: 'Prediction already submitted for this over' });
+            const { rows: existing } = await pool.query(
+                `SELECT * FROM predictions
+                 WHERE match_id = $1 AND user_id = $2 AND innings = $3 AND over_num = $4
+                 LIMIT 1`,
+                [req.params.id, req.user.id, targetInnings, targetOver]
+            );
+            return res.status(409).json({
+                error: 'Prediction already locked for this over',
+                existingPrediction: existing[0] || null,
+            });
         }
         res.status(500).json({ error: 'Prediction failed' });
     }

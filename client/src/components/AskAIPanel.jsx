@@ -17,7 +17,7 @@ export default function AskAIPanel({
   onVoiceAsk,
 }) {
   return (
-    <section className="kb-card rounded-3xl p-5 sm:p-6 space-y-5 lg:min-h-[580px]">
+    <section className="kb-card rounded-3xl p-4 sm:p-6 flex flex-col lg:h-full gap-4 sm:gap-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <div className="h-10 w-10 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0">
@@ -67,14 +67,14 @@ export default function AskAIPanel({
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           placeholder="Ask about score, batters, bowlers, run rate…"
-          className="flex-1 rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-emerald-500 transition-colors"
+          className="flex-1 min-w-0 min-h-[44px] rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-emerald-500 transition-colors"
         />
         <div className="flex gap-2">
           <button
             type="button"
             onClick={onVoiceAsk}
             title="Ask with voice"
-            className={`inline-flex items-center justify-center gap-1.5 rounded-2xl border px-4 py-3 text-xs font-bold transition cursor-pointer shrink-0 ${
+            className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-2xl border px-4 py-3 text-xs font-bold transition cursor-pointer shrink-0 ${
               listening
                 ? 'bg-rose-50 border-rose-300 text-rose-700 animate-pulse'
                 : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
@@ -86,29 +86,51 @@ export default function AskAIPanel({
           <button
             type="submit"
             disabled={asking}
-            className="flex-1 sm:flex-none rounded-2xl bg-emerald-600 px-6 py-3 text-sm font-extrabold text-white hover:bg-emerald-700 disabled:opacity-50 transition cursor-pointer shadow-sm shadow-emerald-600/20"
+            className="flex-1 sm:flex-none min-h-[44px] rounded-2xl bg-emerald-600 px-6 py-3 text-sm font-extrabold text-white hover:bg-emerald-700 disabled:opacity-50 transition cursor-pointer shadow-sm shadow-emerald-600/20"
           >
             {asking ? 'Thinking…' : 'Ask AI'}
           </button>
         </div>
       </form>
 
-      {/* Answer Display */}
-      {asking && (
-        <div className="rounded-2xl border border-slate-200 p-4 space-y-2">
-          <div className="h-3 w-3/4 rounded kb-shimmer" />
-          <div className="h-3 w-1/2 rounded kb-shimmer" />
+      {/* Answer Display (stretches cleanly to match right rail height) */}
+      {asking ? (
+        <div className="flex-1 min-h-[160px] rounded-2xl border border-slate-200 p-5 flex flex-col justify-center gap-3">
+          <div className="h-3.5 w-3/4 rounded kb-shimmer" />
+          <div className="h-3.5 w-1/2 rounded kb-shimmer" />
+          <div className="h-3.5 w-2/3 rounded kb-shimmer" />
         </div>
-      )}
-
-      {!asking && answer && (
-        <div className="animate-kb-in rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 sm:p-5 space-y-2">
-          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-emerald-700">
-            <IconSparkles className="w-3.5 h-3.5" />
-            AI Match Answer
+      ) : answer ? (
+        <div className="animate-kb-in flex-1 min-h-[160px] rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 flex flex-col justify-between gap-4">
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-emerald-700">
+              <IconSparkles className="w-3.5 h-3.5" />
+              AI Match Answer
+            </div>
+            <p className="text-sm sm:text-[15px] text-slate-800 leading-relaxed whitespace-pre-line">
+              {answer}
+            </p>
           </div>
-          <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-line">
-            {answer}
+          <div className="pt-3 border-t border-emerald-200/70 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#047857]">
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <IconShield className="w-3.5 h-3.5 text-emerald-600" />
+              Grounded in recorded deliveries only
+            </span>
+            <span className="font-semibold text-[#065f46]">
+              Try asking about wickets, CRR, or extras
+            </span>
+          </div>
+        </div>
+      ) : (
+        <div className="flex-1 min-h-[160px] rounded-2xl border border-dashed border-emerald-200 bg-emerald-50/35 p-5 flex flex-col items-center justify-center text-center gap-2">
+          <span className="h-9 w-9 rounded-xl bg-emerald-100/80 text-emerald-600 flex items-center justify-center">
+            <IconSparkles className="w-4 h-4" />
+          </span>
+          <div className="text-sm font-bold text-slate-800">
+            Ready for your match question
+          </div>
+          <p className="text-xs text-slate-500 max-w-sm leading-relaxed">
+            Pick a quick prompt above, type a question, or tap <strong>Voice</strong> to get a grounded answer from live match stats.
           </p>
         </div>
       )}

@@ -1,5 +1,6 @@
+import { useMemo } from 'react';
 import { avatarColor } from '../utils/cricket.js';
-import { IconLock, IconTrophy } from './Icons.jsx';
+import { IconLock, IconSparkles, IconTrophy } from './Icons.jsx';
 
 const BUCKET_OPTIONS = [
   { id: '0-5', label: '0–5', desc: 'Quiet / Defensive' },
@@ -7,49 +8,166 @@ const BUCKET_OPTIONS = [
   { id: '11+', label: '11+', desc: 'Big Hitting' },
 ];
 
+function runsToBucket(avgRuns) {
+  if (avgRuns <= 5) return '0-5';
+  if (avgRuns <= 10) return '6-10';
+  return '11+';
+}
+
+function formatBucketLabel(bucketId) {
+  return bucketId === '0-5' ? '0–5' : bucketId === '6-10' ? '6–10' : '11+';
+}
+
+function formatOrdinal(n) {
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+  switch (n % 10) {
+    case 1:
+      return `${n}st`;
+    case 2:
+      return `${n}nd`;
+    case 3:
+      return `${n}rd`;
+    default:
+      return `${n}th`;
+  }
+}
+
+function computeCompletedOverTotals(balls, activeInnings) {
+  if (!Array.isArray(balls) || balls.length === 0) return [];
+  const overMap = new Map();
+
+  for (const b of balls) {
+    if (!b || typeof b !== 'object') continue;
+    const innings = Number(b.innings ?? 1);
+    const overNum = Number(b.over_num);
+    if (Number.isNaN(overNum)) continue;
+    if (activeInnings != null && innings !== activeInnings) continue;
+
+    const key = `${innings}-${overNum}`;
+    if (!overMap.has(key)) {
+      overMap.set(key, { innings, overNum, runs: 0, legalBalls: 0 });
+    }
+    const entry = overMap.get(key);
+    entry.runs += (Number(b.runs_batter) || 0) + (Number(b.runs_extras) || 0);
+    if (b.is_legal !== false) entry.legalBalls += 1;
+  }
+
+  return Array.from(overMap.values())
+    .filter((o) => o.legalBalls >= 6)
+    .sort((a, b) => a.innings - b.innings || a.overNum - b.overNum);
+}
+
 export default function PredictPanel({
   stats,
+  balls = [],
   bucket,
   setBucket,
   token,
   predStatus,
+  lockedPrediction = null,
+  isSubmitting = false,
   leaderboard,
   onSubmitPrediction,
   onOpenAuth,
 }) {
   const nextOver = Math.floor((stats?.legalBalls || 0) / 6) + 1;
+  const activeInnings = stats?.innings ?? null;
+  const isLocked = Boolean(lockedPrediction);
+  const effectiveBucket = isLocked ? lockedPrediction.bucket : bucket;
+
+  const aiGuess = useMemo(() => {
+    const completed = computeCompletedOverTotals(balls, activeInnings);
+    if (completed.length < 2) {
+      return { ready: false, count: completed.length };
+    }
+    const recent = completed.slice(-4);
+    const totalRuns = recent.reduce((sum, o) => sum + o.runs, 0);
+    const avg = totalRuns / recent.length;
+    const bucketId = runsToBucket(avg);
+    return {
+      ready: true,
+      bucket: bucketId,
+      label: formatBucketLabel(bucketId),
+      avg: avg.toFixed(1),
+      count: recent.length,
+    };
+  }, [balls, activeInnings]);
 
   return (
     <div className="space-y-4 lg:h-[580px] lg:overflow-y-auto lg:pr-1">
       {/* Prediction Card */}
-      <section className="kb-card rounded-3xl p-5 sm:p-6 space-y-5">
+      <section className="kb-card rounded-3xl p-4 sm:p-6 space-y-4 sm:space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-emerald-700 mb-1">
-              <IconLock className="w-3 h-3" />
-              Over Predictor
+            <div className="flex flex-wrap items-center gap-2 mb-1">
+              <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-emerald-700">
+                <IconLock className="w-3 h-3" />
+                Over Predictor · Fan Guess / Pick
+              </div>
             </div>
             <h2 className="font-display text-lg font-extrabold text-slate-900">
-              Predict Over {nextOver} Runs
+              Predict how many runs will they hit in the {formatOrdinal(nextOver)} over?
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Locks before the over starts. Exact hit <strong className="text-emerald-700">+10 pts</strong> · Adjacent <strong className="text-sky-700">+3 pts</strong>
+              Make your own fan guess before the over starts (not an official or guaranteed forecast). Exact hit <strong className="text-emerald-700">+10 pts</strong> · Adjacent <strong className="text-sky-700">+3 pts</strong>
             </p>
           </div>
-          <span className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 tabular-nums">
-            Target: Over {nextOver}
+          <div className="flex flex-wrap items-center gap-2">
+            {isLocked && (
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-[#065f46] tabular-nums">
+                <IconLock className="w-3.5 h-3.5 text-emerald-600" />
+                Locked for Over {nextOver} ({formatBucketLabel(lockedPrediction.bucket)})
+              </span>
+            )}
+            <span className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 tabular-nums">
+              Target: Over {nextOver}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200/80 bg-emerald-50/70 px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {aiGuess.ready ? (
+              <>
+                <button
+                  type="button"
+                  disabled={isLocked || isSubmitting}
+                  onClick={() => setBucket(aiGuess.bucket)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white border border-emerald-300/80 px-2.5 py-1 text-[11px] font-extrabold text-[#065f46] hover:bg-emerald-100/70 disabled:opacity-60 disabled:cursor-not-allowed transition cursor-pointer tabular-nums"
+                  title={isLocked ? 'Prediction already locked for this over' : 'Click to select this estimate as your fan guess'}
+                >
+                  <IconSparkles className="w-3 h-3 text-emerald-600" />
+                  AI Guess: {aiGuess.label} (avg {aiGuess.avg}/ov · est.)
+                </button>
+                <span className="text-[11px] text-[#047857]">
+                  Last {aiGuess.count} completed overs
+                </span>
+              </>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-600">
+                <IconSparkles className="w-3 h-3 text-slate-400" />
+                AI Guess: — (waiting for over data)
+              </span>
+            )}
+          </div>
+          <span className="text-[10px] font-medium text-slate-500">
+            Estimate only — your locked pick is what gets scored
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {BUCKET_OPTIONS.map((opt) => {
-            const active = bucket === opt.id;
+            const active = effectiveBucket === opt.id;
             return (
               <button
                 key={opt.id}
                 type="button"
+                disabled={isLocked || isSubmitting}
                 onClick={() => setBucket(opt.id)}
-                className={`group rounded-2xl border p-4 text-left transition cursor-pointer ${
+                className={`group min-h-[64px] rounded-2xl border p-4 text-left transition ${
+                  isLocked || isSubmitting ? 'cursor-not-allowed opacity-85' : 'cursor-pointer'
+                } ${
                   active
                     ? 'bg-emerald-50 border-emerald-500 shadow-sm shadow-emerald-500/15'
                     : 'bg-slate-50/70 border-slate-200 hover:border-slate-300 hover:bg-white'
@@ -80,16 +198,34 @@ export default function PredictPanel({
         {token ? (
           <button
             type="button"
+            disabled={isLocked || isSubmitting}
             onClick={onSubmitPrediction}
-            className="w-full rounded-2xl bg-emerald-600 py-3.5 text-sm font-extrabold text-white hover:bg-emerald-700 transition shadow-sm shadow-emerald-600/25 cursor-pointer"
+            className={`w-full min-h-[48px] rounded-2xl py-3.5 px-4 text-sm font-extrabold transition flex items-center justify-center gap-2 ${
+              isLocked
+                ? 'bg-emerald-100 border border-emerald-300 text-[#065f46] cursor-not-allowed'
+                : isSubmitting
+                ? 'bg-emerald-500 text-white opacity-80 cursor-wait'
+                : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm shadow-emerald-600/25 cursor-pointer'
+            }`}
           >
-            Lock Prediction ({bucket} runs for Over {nextOver})
+            {isLocked ? (
+              <>
+                <IconLock className="w-4 h-4" />
+                <span>
+                  Locked for Over {nextOver} ({formatBucketLabel(lockedPrediction.bucket)})
+                </span>
+              </>
+            ) : isSubmitting ? (
+              <span>Locking Prediction…</span>
+            ) : (
+              <span>Lock Prediction ({bucket} runs for Over {nextOver})</span>
+            )}
           </button>
         ) : (
           <button
             type="button"
             onClick={onOpenAuth}
-            className="w-full rounded-2xl border border-emerald-300 bg-emerald-50 py-3.5 text-sm font-bold text-emerald-700 hover:bg-emerald-100 transition cursor-pointer"
+            className="w-full min-h-[48px] rounded-2xl border border-emerald-300 bg-emerald-50 py-3.5 px-4 text-sm font-bold text-emerald-700 hover:bg-emerald-100 transition cursor-pointer"
           >
             Sign In to Lock Your Prediction
           </button>

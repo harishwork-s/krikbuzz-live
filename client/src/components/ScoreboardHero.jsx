@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import {
   ballBadgeMeta,
-  teamColorClass,
-  teamInitials,
+  getActiveInningsTeams,
 } from '../utils/cricket.js';
+import { TeamFlag } from './TeamFlag.jsx';
 import { IconBolt } from './Icons.jsx';
 
 export default function ScoreboardHero({ matchMeta, stats, balls, connected }) {
@@ -25,9 +25,12 @@ export default function ScoreboardHero({ matchMeta, stats, balls, connected }) {
     [thisOverBalls]
   );
 
-  const battingTeamName = matchMeta.batting_team || matchMeta.team_a;
-  const bowlingTeamName =
-    battingTeamName === matchMeta.team_a ? matchMeta.team_b : matchMeta.team_a;
+  const { activeInnings, battingTeam, bowlingTeam } = getActiveInningsTeams(
+    matchMeta,
+    stats
+  );
+  const battingTeamName = battingTeam;
+  const bowlingTeamName = bowlingTeam;
 
   const maxOvers = 20;
   const oversFloat = (stats?.legalBalls || 0) / 6;
@@ -41,9 +44,9 @@ export default function ScoreboardHero({ matchMeta, stats, balls, connected }) {
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_65%_55%_at_10%_0%,rgba(255,255,255,0.65),transparent_60%),radial-gradient(ellipse_45%_45%_at_95%_100%,rgba(16,185,129,0.14),transparent_60%)]"
       />
 
-      <div className="relative p-5 sm:p-7">
+      <div className="relative p-4 sm:p-7">
         {/* Top Meta Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4 sm:mb-5">
           <div className="flex items-center gap-2.5 flex-wrap">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50/95 border border-rose-300/80 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-rose-700 shadow-xs">
               <span className="h-1.5 w-1.5 rounded-full bg-rose-600 animate-pulse" />
@@ -56,11 +59,18 @@ export default function ScoreboardHero({ matchMeta, stats, balls, connected }) {
             <span className="text-emerald-700/40 hidden sm:inline">•</span>
             <span className="text-xs text-[#047857]">
               Innings{' '}
-              <strong className="text-[#064e3b]">
-                {matchMeta.current_innings || 1}
-              </strong>{' '}
+              <strong className="text-[#064e3b]">{activeInnings}</strong>{' '}
               of 2
             </span>
+            {activeInnings === 2 && stats?.target != null && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 border border-emerald-700/20 px-2.5 py-0.5 text-[11px] font-bold text-[#064e3b] tabular-nums shadow-xs">
+                Target: {stats.target}
+                <span className="text-emerald-700/40">·</span>
+                <span className="text-[#047857]">
+                  Need {stats.runsNeeded ?? Math.max(0, stats.target - stats.runs)}
+                </span>
+              </span>
+            )}
           </div>
 
           <span
@@ -79,13 +89,8 @@ export default function ScoreboardHero({ matchMeta, stats, balls, connected }) {
           {/* Left: Teams & Hero Score */}
           <div className="md:col-span-7 space-y-4">
             <div className="flex items-center gap-3 flex-wrap">
-              <div
-                className={`h-11 w-11 rounded-2xl bg-gradient-to-br border font-display font-extrabold text-xs flex items-center justify-center shadow-sm ${teamColorClass(
-                  battingTeamName,
-                  0
-                )}`}
-              >
-                {teamInitials(battingTeamName)}
+              <div className="h-11 px-2.5 rounded-2xl border border-emerald-700/15 bg-white/80 backdrop-blur-sm flex items-center justify-center shadow-xs">
+                <TeamFlag name={battingTeamName} size="lg" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
@@ -97,8 +102,9 @@ export default function ScoreboardHero({ matchMeta, stats, balls, connected }) {
                     className="h-2.5 w-2.5 rounded-full bg-emerald-600 ring-4 ring-emerald-500/25"
                   />
                 </div>
-                <div className="text-xs text-[#047857]">
-                  vs{' '}
+                <div className="flex items-center gap-1.5 text-xs text-[#047857] mt-0.5">
+                  <span>vs</span>
+                  <TeamFlag name={bowlingTeamName} size="xs" />
                   <span className="text-[#065f46] font-semibold">
                     {bowlingTeamName}
                   </span>
@@ -107,12 +113,12 @@ export default function ScoreboardHero({ matchMeta, stats, balls, connected }) {
             </div>
 
             {/* Big Broadcast Score */}
-            <div className="flex items-baseline gap-3 sm:gap-4 flex-wrap">
-              <div className="font-display text-5xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-[#064e3b] tabular-nums leading-none">
+            <div className="flex items-baseline gap-2.5 sm:gap-4 flex-wrap">
+              <div className="font-display text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-[#064e3b] tabular-nums leading-none">
                 {stats ? `${stats.runs}/${stats.wickets}` : '--/--'}
               </div>
               <div className="flex flex-col">
-                <span className="font-display text-lg sm:text-xl font-extrabold text-[#065f46] tabular-nums leading-tight">
+                <span className="font-display text-base sm:text-xl font-extrabold text-[#065f46] tabular-nums leading-tight">
                   {stats?.overs ?? '0.0'} ov
                 </span>
                 <span className="text-[11px] text-[#047857] font-semibold">
@@ -137,22 +143,22 @@ export default function ScoreboardHero({ matchMeta, stats, balls, connected }) {
           </div>
 
           {/* Right: Frosted White/Mint Stat Sub-Cards */}
-          <div className="md:col-span-5 grid grid-cols-2 gap-2.5 sm:gap-3">
-            <div className="rounded-2xl border border-emerald-700/15 bg-white/80 backdrop-blur-sm p-3.5 shadow-xs hover:bg-white/95 transition-colors">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#047857]">
+          <div className="md:col-span-5 grid grid-cols-2 gap-2 sm:gap-3 min-w-0">
+            <div className="min-w-0 rounded-2xl border border-emerald-700/15 bg-white/80 backdrop-blur-sm p-3 sm:p-3.5 shadow-xs hover:bg-white/95 transition-colors">
+              <div className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-[#047857] truncate">
                 Current Run Rate
               </div>
-              <div className="mt-1 font-display text-2xl font-extrabold text-[#064e3b] tabular-nums">
+              <div className="mt-1 font-display text-xl sm:text-2xl font-extrabold text-[#064e3b] tabular-nums">
                 {stats?.runRate ?? '0.00'}
               </div>
               <div className="text-[10px] text-[#047857]/80 mt-0.5">runs per over</div>
             </div>
 
-            <div className="rounded-2xl border border-emerald-700/15 bg-white/80 backdrop-blur-sm p-3.5 shadow-xs hover:bg-white/95 transition-colors">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#047857]">
+            <div className="min-w-0 rounded-2xl border border-emerald-700/15 bg-white/80 backdrop-blur-sm p-3 sm:p-3.5 shadow-xs hover:bg-white/95 transition-colors">
+              <div className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-[#047857] truncate">
                 This Over
               </div>
-              <div className="mt-1 font-display text-2xl font-extrabold text-[#064e3b] tabular-nums">
+              <div className="mt-1 font-display text-xl sm:text-2xl font-extrabold text-[#064e3b] tabular-nums">
                 {thisOverRuns}
                 <span className="text-xs font-semibold text-[#047857] ml-1">runs</span>
               </div>
@@ -161,11 +167,11 @@ export default function ScoreboardHero({ matchMeta, stats, balls, connected }) {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-emerald-700/15 bg-white/80 backdrop-blur-sm p-3.5 shadow-xs hover:bg-white/95 transition-colors">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#047857]">
+            <div className="min-w-0 rounded-2xl border border-emerald-700/15 bg-white/80 backdrop-blur-sm p-3 sm:p-3.5 shadow-xs hover:bg-white/95 transition-colors">
+              <div className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-[#047857] truncate">
                 Top Batter
               </div>
-              <div className="mt-1 font-bold text-sm text-[#064e3b] truncate">
+              <div className="mt-1 font-bold text-xs sm:text-sm text-[#064e3b] truncate">
                 {stats?.topScorer ? stats.topScorer.batter : '—'}
               </div>
               <div className="text-xs font-bold text-[#065f46] tabular-nums mt-0.5">
@@ -175,11 +181,11 @@ export default function ScoreboardHero({ matchMeta, stats, balls, connected }) {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-emerald-700/15 bg-white/80 backdrop-blur-sm p-3.5 shadow-xs hover:bg-white/95 transition-colors">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#047857]">
+            <div className="min-w-0 rounded-2xl border border-emerald-700/15 bg-white/80 backdrop-blur-sm p-3 sm:p-3.5 shadow-xs hover:bg-white/95 transition-colors">
+              <div className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-[#047857] truncate">
                 Extras
               </div>
-              <div className="mt-1 font-display text-2xl font-extrabold text-amber-700 tabular-nums">
+              <div className="mt-1 font-display text-xl sm:text-2xl font-extrabold text-amber-700 tabular-nums">
                 {stats?.extrasTotal ?? 0}
               </div>
               <div className="text-[10px] text-[#047857]/80 mt-0.5 tabular-nums">

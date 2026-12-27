@@ -35,9 +35,9 @@ export default function AuthModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
     >
-      <div className="animate-kb-pop w-full max-w-sm bg-white border border-slate-200 shadow-2xl rounded-3xl p-6 space-y-5 relative">
+      <div className="animate-kb-pop w-full max-w-sm max-h-[90svh] overflow-y-auto bg-white border border-slate-200 shadow-2xl rounded-3xl p-5 sm:p-6 space-y-4 sm:space-y-5 relative my-auto">
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="inline-flex items-center gap-2.5 mb-1">

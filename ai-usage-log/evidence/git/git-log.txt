@@ -1,0 +1,70 @@
+﻿commit 4eed40af67482f22499f4b39d28b0081ddfa2d76
+Author: HarishKumarB <harishkumarbalamurali@gmail.com>
+Date:   Sun Dec 27 04:18:07 2026 +0530
+
+    feat: Fix of match simulation engine and Groq AI commentary integration
+
+ server/src/engine.js | 35 +++++++++++++++++++++++++++++------
+ server/src/groq.js   | 44 ++++++++++++++++++++++++++++++++++++++++----
+ 2 files changed, 69 insertions(+), 10 deletions(-)
+
+commit fc20fb334d5ac27cecff662f72a1c38e331e7116
+Author: HarishKumarB <harishkumarbalamurali@gmail.com>
+Date:   Sun Dec 27 04:09:23 2026 +0530
+
+    feat: initial Krikbuzz Live full-stack implementation
+
+ client/.gitignore                        |   24 +
+ client/README.md                         |   16 +
+ client/eslint.config.js                  |   21 +
+ client/index.html                        |   26 +
+ client/package-lock.json                 | 3595 ++++++++++++++++++++++++++++++
+ client/package.json                      |   32 +
+ client/public/favicon.svg                |    1 +
+ client/public/icons.svg                  |   24 +
+ client/public/krikbuzz-logo.webp         |  Bin 0 -> 123278 bytes
+ client/public/manifest.webmanifest       |   15 +
+ client/public/sw.js                      |   12 +
+ client/src/App.css                       |  184 ++
+ client/src/App.jsx                       |  538 +++++
+ client/src/assets/hero.png               |  Bin 0 -> 13057 bytes
+ client/src/assets/react.svg              |    1 +
+ client/src/assets/vite.svg               |    1 +
+ client/src/components/AskAIPanel.jsx     |  117 +
+ client/src/components/AuthModal.jsx      |  155 ++
+ client/src/components/BrandLogo.jsx      |   19 +
+ client/src/components/ChatPanel.jsx      |  136 ++
+ client/src/components/CommentaryFeed.jsx |  157 ++
+ client/src/components/Icons.jsx          |  120 +
+ client/src/components/Navbar.jsx         |  163 ++
+ client/src/components/PredictPanel.jsx   |  181 ++
+ client/src/components/ScoreboardHero.jsx |  247 ++
+ client/src/components/ScorecardView.jsx  |  201 ++
+ client/src/components/Sidebar.jsx        |  197 ++
+ client/src/components/WelcomeLoader.jsx  |   27 +
+ client/src/index.css                     |  191 ++
+ client/src/main.jsx                      |   16 +
+ client/src/utils/cricket.js              |  162 ++
+ client/vite.config.js                    |   12 +
+ package-lock.json                        |    6 +
+ server/package-lock.json                 | 1175 ++++++++++
+ server/package.json                      |   19 +
+ server/src/auth.js                       |   30 +
+ server/src/db.js                         |  101 +
+ server/src/engine.js                     |  228 ++
+ server/src/groq.js                       |  171 ++
+ server/src/index.js                      |  271 +++
+ server/tests/contract.test.mjs           |  142 ++
+ 41 files changed, 8734 insertions(+)
+
+commit a14e52fe35dfa765f509f704737bb0e327e5cb24
+Author: HarishKumarB <harishkumarbalamurali@gmail.com>
+Date:   Sat Dec 26 20:52:50 2026 +0530
+
+    chore: initialize repo with gitignore, env template, and docs
+
+ .env.example    |  7 +++++++
+ .gitignore      | 17 +++++++++++++++++
+ ARCHITECTURE.md | 20 ++++++++++++++++++++
+ README.md       | 32 ++++++++++++++++++++++++++++++++
+ 4 files changed, 76 insertions(+)

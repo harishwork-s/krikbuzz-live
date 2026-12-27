@@ -1,3 +1,5 @@
+import { TEAMS, resolveTeam } from '../constants/teams.js';
+
 export function ballBadgeMeta(ball) {
   if (ball.is_wicket) {
     return {
@@ -61,25 +63,52 @@ export function ballBadgeMeta(ball) {
 }
 
 export function teamInitials(name = '') {
+  const resolved = resolveTeam(name);
+  if (resolved) return resolved.code;
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return 'TM';
-  if (words.length === 1) return words[0].slice(0, 3).toUpperCase();
-  if (words[1]?.toUpperCase() === 'XI' && words[0].length >= 3) {
-    return words[0].slice(0, 3).toUpperCase();
+  const filtered = words.filter((w) => w.toUpperCase() !== 'XI');
+  if (filtered.length === 1) return filtered[0].slice(0, 3).toUpperCase();
+  if (filtered.length >= 2) {
+    return filtered.slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   }
-  return words.slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  return words[0].slice(0, 3).toUpperCase();
 }
 
 export function teamColorClass(name = '', fallbackIndex = 0) {
-  const lower = name.toLowerCase();
-  if (lower.includes('india')) return 'from-sky-500 to-blue-700 text-white border-sky-300/60';
-  if (lower.includes('australia')) return 'from-amber-400 to-emerald-600 text-slate-950 border-amber-300/70';
-  if (lower.includes('england')) return 'from-blue-600 to-rose-600 text-white border-blue-300/60';
-  if (lower.includes('pakistan')) return 'from-emerald-600 to-green-800 text-white border-emerald-300/60';
+  const resolved = resolveTeam(name);
+  if (resolved) return resolved.badgeClass;
   return fallbackIndex === 0
     ? 'from-emerald-600 to-teal-700 text-white border-emerald-300/60'
     : 'from-amber-500 to-orange-600 text-white border-amber-300/60';
 }
+
+export const UPCOMING_FIXTURES = [
+  {
+    id: 'eng-sa-upcoming',
+    team_a_code: TEAMS.ENG.code,
+    team_b_code: TEAMS.SA.code,
+    team_a: TEAMS.ENG.displayName,
+    team_b: TEAMS.SA.displayName,
+    format: 'T20 International',
+    venue: "Lord's Cricket Ground, London",
+    schedule: 'Tomorrow · 19:00 IST',
+    status: 'upcoming',
+    series: 'Bilateral T20 Series',
+  },
+  {
+    id: 'nz-pak-upcoming',
+    team_a_code: TEAMS.NZ.code,
+    team_b_code: TEAMS.PAK.code,
+    team_a: TEAMS.NZ.displayName,
+    team_b: TEAMS.PAK.displayName,
+    format: 'T20 International',
+    venue: 'Eden Park, Auckland',
+    schedule: 'In 2 Days · 13:30 IST',
+    status: 'upcoming',
+    series: 'Bilateral T20 Series',
+  },
+];
 
 export function groupBallsByOver(balls = []) {
   const groups = [];
@@ -154,6 +183,15 @@ export function formatTime(iso) {
   } catch {
     return '';
   }
+}
+
+export function getActiveInningsTeams(matchMeta = {}, stats = null) {
+  const activeInnings = stats?.innings ?? matchMeta.current_innings ?? 1;
+  const teamA = matchMeta.team_a || 'India XI';
+  const teamB = matchMeta.team_b || 'Australia XI';
+  const battingTeam = stats?.battingTeam || (activeInnings === 1 ? teamA : teamB);
+  const bowlingTeam = stats?.bowlingTeam || (activeInnings === 1 ? teamB : teamA);
+  return { activeInnings, battingTeam, bowlingTeam };
 }
 
 export function calcStrikeRate(runs, balls) {

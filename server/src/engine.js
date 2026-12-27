@@ -1,20 +1,35 @@
 import { pool } from './db.js';
 import { generateBallCommentary, generateInningsSummary } from './groq.js';
 
-const BATTERS = [
+const TEAM_A_BATTERS = [
     'R. Sharma',
-    'S. Gill',
     'V. Kohli',
     'S. Iyer',
-    'KL Rahul',
     'H. Pandya',
     'R. Jadeja',
+    'S. Yadav',
+    'R. Pant',
     'A. Patel',
+    'K. Yadav',
     'J. Bumrah',
-    'M. Shami',
     'M. Siraj',
 ];
-const BOWLERS = ['M. Starc', 'P. Cummins', 'J. Hazlewood', 'A. Zampa'];
+const TEAM_A_BOWLERS = ['J. Bumrah', 'M. Siraj', 'H. Pandya', 'R. Jadeja', 'K. Yadav'];
+
+const TEAM_B_BATTERS = [
+    'T. Head',
+    'M. Marsh',
+    'S. Smith',
+    'G. Maxwell',
+    'M. Stoinis',
+    'T. David',
+    'J. Inglis',
+    'P. Cummins',
+    'M. Starc',
+    'A. Zampa',
+    'J. Hazlewood',
+];
+const TEAM_B_BOWLERS = ['M. Starc', 'P. Cummins', 'J. Hazlewood', 'A. Zampa'];
 
 const BUCKET_ORDER = ['0-5', '6-10', '11+'];
 export function runsToBucket(runs) {
@@ -25,10 +40,14 @@ export function runsToBucket(runs) {
 
 export async function computeMatchStats(matchId, inningsOverride = null) {
     const { rows: matchRows } = await pool.query(
-        'SELECT current_innings FROM matches WHERE id = $1',
+        'SELECT current_innings, team_a, team_b FROM matches WHERE id = $1',
         [matchId]
     );
     const activeInnings = inningsOverride ?? matchRows[0]?.current_innings ?? 1;
+    const teamA = matchRows[0]?.team_a || 'India XI';
+    const teamB = matchRows[0]?.team_b || 'Australia XI';
+    const battingTeam = activeInnings === 1 ? teamA : teamB;
+    const bowlingTeam = activeInnings === 1 ? teamB : teamA;
 
     const { rows: balls } = await pool.query(
         'SELECT * FROM balls WHERE match_id = $1 AND innings = $2 ORDER BY seq ASC',
@@ -89,9 +108,26 @@ export async function computeMatchStats(matchId, inningsOverride = null) {
     const overs = `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
     const runRate = legalBalls > 0 ? Number(((runs / legalBalls) * 6).toFixed(2)) : 0;
 
+    let target = null;
+    let runsNeeded = null;
+    if (activeInnings === 2) {
+        const { rows: inn1Rows } = await pool.query(
+            'SELECT COALESCE(SUM(runs_batter + runs_extras), 0)::INT AS total_runs, COUNT(*)::INT AS ball_count FROM balls WHERE match_id = $1 AND innings = 1',
+            [matchId]
+        );
+        if (inn1Rows[0]?.ball_count > 0) {
+            target = inn1Rows[0].total_runs + 1;
+            runsNeeded = Math.max(0, target - runs);
+        }
+    }
+
     return {
         matchId,
         innings: activeInnings,
+        battingTeam,
+        bowlingTeam,
+        target,
+        runsNeeded,
         runs,
         wickets,
         legalBalls,
@@ -167,8 +203,18 @@ export async function simulateOneBall(matchId, broadcast) {
 
     let currentStats = await computeMatchStats(matchId, innings);
 
-    // End innings at 20 overs, 10 wickets, or 120 legal balls
-    if (overNum >= 20 || currentStats.wickets >= 10 || currentStats.legalBalls >= 120) {
+    // End innings at 20 overs, 10 wickets, 120 legal balls, or when Innings 2 chases down target
+    const targetReached =
+        innings === 2 &&
+        currentStats.target !== null &&
+        currentStats.runs >= currentStats.target;
+
+    if (
+        overNum >= 20 ||
+        currentStats.wickets >= 10 ||
+        currentStats.legalBalls >= 120 ||
+        targetReached
+    ) {
         if (prev && prev.innings === innings) {
             await scoreCompletedOver(matchId, innings, prev.over_num);
         }
@@ -186,9 +232,16 @@ export async function simulateOneBall(matchId, broadcast) {
 
         overNum = 0;
         legalInCurrentOver = 0;
-        await pool.query('UPDATE matches SET current_innings = $1 WHERE id = $2', [innings, matchId]);
+        const nextBattingTeam = innings === 1 ? match.team_a : match.team_b;
+        await pool.query(
+            'UPDATE matches SET current_innings = $1, batting_team = $2 WHERE id = $3',
+            [innings, nextBattingTeam, matchId]
+        );
         currentStats = await computeMatchStats(matchId, innings);
     }
+
+    const activeBatters = innings === 1 ? TEAM_A_BATTERS : TEAM_B_BATTERS;
+    const activeBowlers = innings === 1 ? TEAM_B_BOWLERS : TEAM_A_BOWLERS;
 
     const r = Math.random();
     const isWide = r > 0.92 && r <= 0.96;
@@ -197,8 +250,8 @@ export async function simulateOneBall(matchId, broadcast) {
     const runsExtras = isWide ? 1 : 0;
     const isWicket = isLegal && runsBatter === 0 && Math.random() < 0.1;
     const ballInOver = isLegal ? legalInCurrentOver + 1 : legalInCurrentOver;
-    const batter = BATTERS[Math.min(currentStats.wickets, BATTERS.length - 1)];
-    const bowler = BOWLERS[overNum % BOWLERS.length];
+    const batter = activeBatters[Math.min(currentStats.wickets, activeBatters.length - 1)];
+    const bowler = activeBowlers[overNum % activeBowlers.length];
 
     const { rows: inserted } = await pool.query(
         `INSERT INTO balls
@@ -237,12 +290,20 @@ export async function simulateOneBall(matchId, broadcast) {
     return ball;
 }
 
+const inFlightMatches = new Set();
+
 export function startSimulatorLoop(broadcast) {
     setInterval(async () => {
         try {
             const { rows } = await pool.query('SELECT id FROM matches WHERE sim_running = TRUE');
             for (const m of rows) {
-                await simulateOneBall(m.id, broadcast);
+                if (inFlightMatches.has(m.id)) continue;
+                inFlightMatches.add(m.id);
+                try {
+                    await simulateOneBall(m.id, broadcast);
+                } finally {
+                    inFlightMatches.delete(m.id);
+                }
             }
         } catch (err) {
             console.error('Simulator tick error:', err.message);
