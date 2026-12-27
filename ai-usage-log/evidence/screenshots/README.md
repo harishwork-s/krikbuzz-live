@@ -14,6 +14,3 @@ Drop captured screenshots into this folder using the filenames below to complete
 | [ ] | `08-about.png` | `/#about` | Clean static About page (no live banners), 5 core problem-statement cards, contact/support section |
 | [ ] | `09-edit-profile.png` | Any view (modal open) | `Edit Profile` modal with 5 fields (`Name`, `Age`, locked `Email Address`, `Favorite team` dropdown with SVG flag, `Bio`) and emerald `Submit` button |
 
-## Capture Tips
-- Use a standard desktop viewport (`1440×900`) and optionally add mobile variants (`-mobile.png` at `390×844`).
-- Ensure no real personal email addresses or `.env` values are visible before committing screenshots.
