@@ -3,8 +3,9 @@
 A mobile-first, real-time cricket match centre featuring sub-second WebSocket score updates, sequence-based reconnect replay, live over predictions, moderated fan chat, and grounded AI commentary & Q&A.
 
 ## Live Links
-- **Frontend:** <your-vercel-url>
-- **Backend API & WS:** <your-render-or-railway-url>
+
+- **Frontend:** https://krikbuzz-live-one-theta.vercel.app
+- **Backend API & WS:** https://krikbuzz-live-api-rf5u.onrender.com (Health: https://krikbuzz-live-api-rf5u.onrender.com/api/health · WebSocket: `wss://krikbuzz-live-api-rf5u.onrender.com/ws`)
 
 ## Test Credentials (Seeded on Startup)
 - **Admin:** `admin@krikbuzz.live` / `Admin@1234`
